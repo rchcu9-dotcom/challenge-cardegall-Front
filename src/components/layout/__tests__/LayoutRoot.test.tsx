@@ -37,6 +37,12 @@ describe('LayoutRoot', () => {
     expect(screen.getAllByRole('link', { name: 'Accueil' }).length).toBeGreaterThan(0);
   });
 
+  it.each(['/', '/planning', '/admin/equipes'])('shows the copyright footer on %s', (path) => {
+    renderLayoutRoot(path);
+
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Copyright © KerogMaster');
+  });
+
   // Bug : le bandeau bas (mobile) n'était pas limité à 3 entrées comme le bandeau haut (desktop).
   it('before clôture: limits the bottom navigation to Accueil, Compét., Inscription', () => {
     const { container } = renderLayoutRoot();

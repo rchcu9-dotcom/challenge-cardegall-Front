@@ -213,8 +213,16 @@
   max-width: 960px;
   margin: 0 auto;
   padding: 1rem;
-  padding-bottom: 5rem;
   box-sizing: border-box;
+}
+
+/* Marge basse mobile : évite que la barre d'onglets fixe (.app-tabs--bottom) masque le texte. */
+.app-footer {
+  padding: 1rem 1rem 5rem;
+  border-top: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.85rem;
+  text-align: center;
 }
 
 .app-breadcrumbs {
@@ -267,7 +275,7 @@
     display: none;
   }
 
-  .app-layout__main {
+  .app-footer {
     padding-bottom: 1rem;
   }
 }

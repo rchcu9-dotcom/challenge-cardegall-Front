@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { TopBar } from './TopBar';
 import { Tabs } from './Tabs';
 import { Breadcrumbs } from './Breadcrumbs';
+import { Footer } from './Footer';
 import { getBreadcrumbItems } from './breadcrumbsConfig';
 import './layout.css';
 
@@ -21,6 +22,7 @@ export function LayoutRoot({ children }: Props) {
         <Breadcrumbs items={breadcrumbItems} />
         {children}
       </main>
+      <Footer />
       <Tabs variant="bottom" />
     </div>
   );
