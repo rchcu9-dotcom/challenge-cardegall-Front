@@ -35,6 +35,7 @@ describe('LayoutRoot', () => {
     expect(screen.getByText('Challenge CardeGall')).toBeInTheDocument();
     expect(screen.getByText('Contenu de la page')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Accueil' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('2026');
   });
 
   it.each(['/', '/planning', '/admin/equipes'])('shows the copyright footer on %s', (path) => {
