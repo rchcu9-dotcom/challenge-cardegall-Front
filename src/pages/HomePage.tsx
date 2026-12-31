@@ -124,7 +124,11 @@ export function HomePage() {
         {tourCourantQuery.isLoading ? (
           <p>Chargement…</p>
         ) : prochainsMatchs.length === 0 ? (
-          <p>Aucun match planifié pour le moment — revenez après le lancement du premier tour.</p>
+          <p>
+            {statutTournoi.type === 'termine'
+              ? 'Tous les matchs ont été joués.'
+              : 'Aucun match planifié pour le moment — revenez après le lancement du premier tour.'}
+          </p>
         ) : (
           <ul>
             {prochainsMatchs.map((match) => (

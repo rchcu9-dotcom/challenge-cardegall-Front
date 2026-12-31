@@ -186,6 +186,24 @@ describe('HomePage', () => {
     ).toBeInTheDocument();
   });
 
+  it('indique que tous les matchs ont été joués quand le tournoi est terminé', async () => {
+    vi.mocked(planningApi.getTourCourant).mockResolvedValue(
+      buildTourCourant({
+        tour: buildTour({ numero: 3, statut: 'termine' }),
+        matches: [buildMatch({ statut: 'termine' })],
+      }),
+    );
+    vi.mocked(finaleApi.getPhaseFinaleCourante).mockResolvedValue(
+      buildPhaseFinale({ demarree: true, statut: 'terminee' }),
+    );
+
+    renderPage();
+
+    const section = prochainsMatchsSection();
+    expect(await within(section).findByText('Tous les matchs ont été joués.')).toBeInTheDocument();
+    expect(within(section).queryByText(/Aucun match planifié/)).not.toBeInTheDocument();
+  });
+
   it('affiche les matchs à venir du tour courant avec équipes, terrain et horaire, et exclut les matchs terminés', async () => {
     vi.mocked(equipeApi.listEquipes).mockResolvedValue([
       buildEquipe({ id: 'equipe-1', nom: 'DSI' }),
