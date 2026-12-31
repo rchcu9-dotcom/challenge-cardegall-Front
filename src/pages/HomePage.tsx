@@ -1,6 +1,14 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { listEquipes } from '../api/equipe';
+import { getEnrolementEtat, listEquipes } from '../api/equipe';
+import { getPhaseFinaleCourante } from '../api/finale';
 import { getTourCourant, type MatchDto } from '../api/planning';
+import {
+  calculerStatutTournoi,
+  libelleStatutTournoi,
+  versSource,
+  versSourceTour,
+} from '../utils/statutTournoi';
 
 function trierProchainsMatchs(matches: MatchDto[]): MatchDto[] {
   return matches.slice().sort((a, b) => {
@@ -43,6 +51,31 @@ export function HomePage() {
     retry: false,
   });
 
+  // Requête directe plutôt que useEnrolementEtat, qui renvoie « non clôturé »
+  // pendant le chargement et en cas d'erreur.
+  const enrolementQuery = useQuery({
+    queryKey: ['enrolement-etat'],
+    queryFn: getEnrolementEtat,
+  });
+
+  const phaseFinaleQuery = useQuery({
+    queryKey: ['phase-finale'],
+    queryFn: getPhaseFinaleCourante,
+  });
+
+  // L'heure avance à l'ouverture de la page et à chaque rafraîchissement du tour, sans minuteur.
+  const [heureMontage] = useState(() => Date.now());
+  const maintenant = Math.max(heureMontage, tourCourantQuery.dataUpdatedAt);
+
+  const statutTournoi = calculerStatutTournoi(
+    {
+      phaseFinale: versSource(phaseFinaleQuery),
+      enrolement: versSource(enrolementQuery),
+      tourCourant: versSourceTour(tourCourantQuery),
+    },
+    maintenant,
+  );
+
   const equipes = [...(equipesQuery.data ?? [])].sort((a, b) =>
     a.dateInscription.localeCompare(b.dateInscription),
   );
@@ -69,10 +102,7 @@ export function HomePage() {
 
       <section className="page__card" id="statut-tournoi">
         <h2>Statut du tournoi</h2>
-        <p>
-          Les inscriptions sont ouvertes. L'enrôlement des équipes et le premier tour
-          démarreront le jour J.
-        </p>
+        <p>{libelleStatutTournoi(statutTournoi)}</p>
         {equipesQuery.isLoading ? (
           <p>Chargement…</p>
         ) : equipes.length === 0 ? (
