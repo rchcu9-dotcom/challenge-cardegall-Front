@@ -209,7 +209,7 @@ describe('InscriptionEquipePage', () => {
       buildEquipe({
         nom: 'Support Premium',
         capitainePseudo: 'CapiSupportPremium',
-        capitaineEmail: 'capitaine.support@orange.com',
+        capitaineEmail: undefined, // jamais renvoyé par la route publique POST /equipes
         nbJoueursApprox: 11,
         nbFemininesEnvisage: 4,
       }),
@@ -217,7 +217,7 @@ describe('InscriptionEquipePage', () => {
 
     renderPage();
 
-    fillRequiredFields();
+    fillRequiredFields({ capitaineEmail: 'capitaine.support@orange.com' });
     fireEvent.click(screen.getByRole('button', { name: "Inscrire l'équipe" }));
 
     await screen.findByText('Équipe « Support Premium » inscrite avec succès.');

@@ -13,6 +13,7 @@ export interface EquipeDto {
   nom: string;
   capitaineUserId: string;
   capitainePseudo?: string;
+  /** Renvoyé par l'API uniquement à un admin connecté. */
   capitaineEmail?: string;
   nbJoueursApprox: number;
   nbFemininesEnvisage: number;
@@ -64,7 +65,8 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 export async function listEquipes(): Promise<EquipeDto[]> {
-  const res = await fetch(`${API_BASE_URL}/equipes`);
+  // Route publique ; le jeton éventuel permet à un admin de recevoir l'email des capitaines.
+  const res = await authFetch(`${API_BASE_URL}/equipes`);
   return handleResponse<EquipeDto[]>(res);
 }
 

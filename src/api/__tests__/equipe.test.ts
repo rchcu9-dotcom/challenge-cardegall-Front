@@ -10,6 +10,7 @@ import {
   decloturerEnrolements,
   type EquipeDto,
 } from '../equipe';
+import { clearToken, setToken } from '../../auth/authToken';
 
 function buildEquipe(overrides: Partial<EquipeDto> = {}): EquipeDto {
   return {
@@ -34,6 +35,7 @@ function jsonResponse(body: unknown, ok = true, status = 200) {
 
 describe('api/equipe', () => {
   afterEach(() => {
+    clearToken();
     vi.unstubAllGlobals();
   });
 
@@ -44,7 +46,21 @@ describe('api/equipe', () => {
 
     const result = await listEquipes();
 
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3010/equipes');
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3010/equipes', {});
+    expect(result).toEqual(equipes);
+  });
+
+  it("listEquipes transmet le jeton quand l'utilisateur est connecté (email des capitaines pour un admin)", async () => {
+    setToken('jwt-admin');
+    const equipes = [buildEquipe({ capitaineEmail: 'capitaine@orange.com' })];
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(equipes));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await listEquipes();
+
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3010/equipes', {
+      headers: { Authorization: 'Bearer jwt-admin' },
+    });
     expect(result).toEqual(equipes);
   });
 

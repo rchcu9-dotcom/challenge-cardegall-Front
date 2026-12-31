@@ -22,8 +22,9 @@ function jsonResponse(body: unknown, ok = true, status = ok ? 200 : 401) {
   return { ok, status, json: () => Promise.resolve(body) } as Response;
 }
 
-function createWrapper() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function createWrapper(
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
@@ -126,6 +127,27 @@ describe('AuthContext', () => {
 
     expect(getToken()).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('logout et refresh vident le cache des équipes, dont le contenu dépend du rôle (email des capitaines)', async () => {
+    setToken('jwt-abc');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(buildProfile())));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper(queryClient) });
+    await waitFor(() => expect(result.current.user).not.toBeNull());
+
+    queryClient.setQueryData(['equipes'], [{ id: 'equipe-1' }]);
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(queryClient.getQueryData(['equipes'])).toBeUndefined();
+
+    queryClient.setQueryData(['equipes'], [{ id: 'equipe-1', capitaineEmail: 'c@orange.com' }]);
+    act(() => {
+      result.current.logout();
+    });
+    expect(queryClient.getQueryData(['equipes'])).toBeUndefined();
   });
 
   it("refresh() ne se résout qu'une fois le profil rechargé (pattern utilisé par AuthCallbackPage)", async () => {

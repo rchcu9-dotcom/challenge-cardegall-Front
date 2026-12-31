@@ -51,7 +51,7 @@ export function InscriptionEquipePage() {
             <dt>Pseudo du Capitaine</dt>
             <dd>{mutation.data.capitainePseudo}</dd>
             <dt>Adresse mail du Capitaine</dt>
-            <dd>{mutation.data.capitaineEmail}</dd>
+            <dd>{mutation.variables.capitaineEmail}</dd>
             <dt>Nombre de joueurs (approximatif)</dt>
             <dd>{mutation.data.nbJoueursApprox}</dd>
             <dt>Nombre de joueuses envisagées (féminines)</dt>

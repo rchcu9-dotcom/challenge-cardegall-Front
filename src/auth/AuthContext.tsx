@@ -29,6 +29,9 @@ interface AuthContextValue {
   logout: () => void;
 }
 
+/** Les équipes contiennent l'email des capitaines pour un admin : ce cache dépend de l'utilisateur connecté. */
+const EQUIPES_QUERY_KEY = ['equipes'] as const;
+
 export const AUTH_ME_QUERY_KEY = ['auth', 'me'] as const;
 
 async function fetchCurrentUser(): Promise<AdminProfile | null> {
@@ -61,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: AUTH_ME_QUERY_KEY });
+    void queryClient.resetQueries({ queryKey: EQUIPES_QUERY_KEY });
   }, [queryClient]);
 
   const devLogin = useCallback(
@@ -87,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     clearToken();
     queryClient.setQueryData(AUTH_ME_QUERY_KEY, null);
+    void queryClient.resetQueries({ queryKey: EQUIPES_QUERY_KEY });
   }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
