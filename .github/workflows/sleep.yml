@@ -1,0 +1,86 @@
+name: Sleep / wake (frontend)
+
+# Lancé par le hub (bouton sommeil) : coupe ou rouvre l'accès public, sans rien supprimer.
+# Le hub pose les variables STAGING_ASLEEP / PROD_ASLEEP et relance le déploiement au réveil.
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environnement
+        required: true
+        type: choice
+        options: [staging, prod]
+      action:
+        description: Endormir ou réveiller
+        required: true
+        type: choice
+        options: [sleep, wake]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sleep-${{ inputs.env }}
+  cancel-in-progress: false
+
+env:
+  # Staging (site statique Azure Storage) : valeurs à restaurer au réveil
+  INDEX_DOCUMENT: index.html
+  ERROR_DOCUMENT: index.html
+  # Prod (Firebase Hosting)
+  FIREBASE_PROJECT: challenge-cardegall
+
+jobs:
+  staging:
+    if: inputs.env == 'staging'
+    runs-on: ubuntu-latest
+    env:
+      # Lues directement par la CLI az
+      AZURE_STORAGE_ACCOUNT: ${{ secrets.AZ_STORAGE_ACCOUNT_STAGING }}
+      AZURE_STORAGE_KEY: ${{ secrets.AZ_STORAGE_KEY_STAGING }}
+    steps:
+      - name: Read current static website
+        run: |
+          if [ -z "$AZURE_STORAGE_ACCOUNT" ] || [ -z "$AZURE_STORAGE_KEY" ]; then
+            echo "::error::Secret AZ_STORAGE_ACCOUNT_STAGING ou AZ_STORAGE_KEY_STAGING manquant."
+            exit 1
+          fi
+          SITE=$(az storage blob service-properties show --auth-mode key --query staticWebsite -o json)
+          ENABLED=$(echo "$SITE" | jq -r '.enabled')
+          INDEX=$(echo "$SITE" | jq -r '.indexDocument // ""')
+          NOT_FOUND=$(echo "$SITE" | jq -r '.errorDocument_404Path // .errorDocument404Path // ""')
+          echo "enabled=$ENABLED index=$INDEX 404=$NOT_FOUND"
+          if [ "$ENABLED" = "true" ] && { [ "$INDEX" != "$INDEX_DOCUMENT" ] || [ "$NOT_FOUND" != "$ERROR_DOCUMENT" ]; }; then
+            echo "::error::Documents index / 404 en place différents des constantes du workflow : rien n'est modifié."
+            exit 1
+          fi
+
+      - name: Sleep (disable static website)
+        if: inputs.action == 'sleep'
+        run: az storage blob service-properties update --auth-mode key --static-website false
+
+      - name: Wake (enable static website)
+        if: inputs.action == 'wake'
+        run: |
+          az storage blob service-properties update --auth-mode key --static-website true \
+            --index-document "$INDEX_DOCUMENT" --404-document "$ERROR_DOCUMENT"
+
+  prod:
+    if: inputs.env == 'prod'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Firebase Auth
+        if: inputs.action == 'sleep'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SA }}
+
+      - name: Sleep (disable hosting)
+        if: inputs.action == 'sleep'
+        run: |
+          npm install -g firebase-tools
+          firebase hosting:disable --project "$FIREBASE_PROJECT" --force
+
+      - name: Wake
+        if: inputs.action == 'wake'
+        run: echo "Rien à rouvrir ici, le redéploiement (deploy-prod.yml) réactive Firebase Hosting."

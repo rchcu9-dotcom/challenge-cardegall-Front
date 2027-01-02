@@ -13,6 +13,8 @@ env:
 
 jobs:
   build-test-deploy:
+    # Environnement endormi par le hub : pas de déploiement
+    if: vars.STAGING_ASLEEP != 'true'
     runs-on: ubuntu-latest
 
     steps:
